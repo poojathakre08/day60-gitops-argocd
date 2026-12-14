@@ -8,36 +8,6 @@ Declarative Kubernetes GitOps workflow built with **ArgoCD**, **Kustomize**, and
 
 ![Terraform CI/CD Architecture](screenshots/architecture-diagram.png)
 
-```mermaid
-flowchart LR
-    Dev[Developer / WSL] -->|git push| GitHub[(GitHub Repo<br/>day60-gitops-argocd)]
-    
-    subgraph Git_Structure [Repository Structure]
-        Base[base/<br/>Deployment & Service] --> KustDev[overlays/dev<br/>prefix: dev- | replicas: 1]
-        Base --> KustProd[overlays/prod<br/>prefix: prod- | replicas: 3]
-        AppCR[argocd/application-dev.yaml]
-    end
-    
-    GitHub --- Git_Structure
-
-    subgraph K8s_Cluster [Local Kubernetes Cluster - Docker Desktop / WSL]
-        subgraph ArgoCD_NS [Namespace: argocd]
-            Controller[ArgoCD Application Controller]
-            RepoServer[ArgoCD Repo Server]
-        end
-
-        subgraph Dev_NS [Namespace: dev]
-            Deploy[Deployment: dev-web-app<br/>nginx:1.27-alpine | 1 replica]
-            Svc[Service: dev-web-app]
-        end
-
-        RepoServer -->|1. Poll & Render Kustomize| GitHub
-        Controller -->|2. Compare Desired vs Live| RepoServer
-        Controller -->|3. Sync & Self-Heal Drift| Deploy
-        Controller -->|3. Sync| Svc
-    end
-```
-
 ### How the GitOps Pipeline Works
 1. **Declarative Source of Truth (Git):** Kubernetes base manifests (`base/`), environment overlays (`overlays/dev` and `overlays/prod`), and the ArgoCD `Application` manifest (`argocd/application-dev.yaml`) are version-controlled in GitHub (`main` branch).
 2. **Environment Customization (Kustomize):** Kustomize composes environment-specific deployments from shared base resources using `namePrefix` (`dev-` vs. `prod-`) and strategic replica patches (`1` replica in `dev`, `3` replicas in `prod`) without duplicating YAML.
